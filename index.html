@@ -262,6 +262,17 @@ footer button{background:none;border:0;color:#7f9bb3;text-decoration:underline;m
   </form>
   <div id="dash" class="hide">
    <div class="apanel"><div class="stat" id="stats"></div></div>
+   <form class="apanel" id="waForm" style="border:2px solid var(--green)">
+    <h3 style="display:flex;align-items:center;gap:10px"><svg width="26" height="26" viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.3z"/></svg>WhatsApp number for orders</h3>
+    <p style="color:var(--mute);font-size:14px;margin:6px 0 12px">Every cart order, product enquiry and contact message goes to this number. Change it whenever you like. It updates on the site immediately.</p>
+    <p style="margin:0 0 10px">Current number: <b id="waCur"></b></p>
+    <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
+     <input id="waIn" inputmode="tel" placeholder="e.g. 98765 43210 or +91 98765 43210" aria-label="New WhatsApp number" style="flex:1 1 240px;border:2px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--bg);font-size:16px">
+     <button class="btn" type="submit">Save number</button>
+     <a class="btn navy" id="waTest" target="_blank" rel="noopener" href="#">Send test message</a>
+    </div>
+    <p id="waMsg" style="font-size:14px;font-weight:700;min-height:1.3em;margin:8px 0 0"></p>
+   </form>
    <div class="atabs"><button class="tab on" data-at="prod">Products</button><button class="tab" data-at="set">Store settings</button><button class="tab" data-at="data">Backup</button></div>
    <div class="apanel" id="at-prod">
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
@@ -379,6 +390,9 @@ const FIREBASE_CONFIG = {
 };
 */
 const DEMO_PASSWORD = "aranya123"; // demo mode only
+/* Fallback WhatsApp number, used only until a number is saved from
+   Admin → WhatsApp number. Country code + number, digits only. */
+const DEFAULT_WHATSAPP = "";
 </script>
 
 <script>
@@ -470,7 +484,11 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');i
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){$$('.ov.open').forEach(o=>o.classList.remove('open'));$('#drawer').classList.remove('open')}});
 let confirmFn;function ask(msg,fn){$('#cfMsg').textContent=msg;confirmFn=fn;openOv('#cfOv')}
 $('#cfYes').onclick=()=>{$('#cfOv').classList.remove('open');confirmFn&&confirmFn()};
-const waNum=()=>String(Store.settings.whatsapp||'').replace(/\D/g,'');
+/* Normalise any typed number: keeps digits, adds India code 91 to a 10-digit mobile, drops a leading 0 */
+function normWa(v){let d=String(v||'').replace(/\D/g,'');if(d.length===11&&d[0]==='0')d=d.slice(1);if(d.length===10)d='91'+d;return d}
+const validWa=d=>/^\d{11,15}$/.test(d);
+const prettyWa=d=>d?(d.startsWith('91')&&d.length===12?`+91 ${d.slice(2,7)} ${d.slice(7)}`:'+'+d):'';
+const waNum=()=>normWa(Store.settings.whatsapp||DEFAULT_WHATSAPP);
 const waLink=t=>waNum()?`https://wa.me/${waNum()}?text=${encodeURIComponent(t)}`:'#contact';
 const isAdmin=()=>!!Store.user;
 const catOf=id=>CATS.find(c=>c.id===id)||CATS[0];
@@ -560,7 +578,7 @@ const ico=d=>`<svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke
 $('#svc').innerHTML=[['Custom aquascapes','Nature, Iwagumi and jungle-style layouts designed for your space.','<path d="M3 20h18M6 20c0-6 2-9 3-14M12 20c0-5 3-8 2-12M18 20c0-4-2-6-1-9"/>'],['Tank setup','Tank, filter, light, soil and cycling done right from day one.','<rect x="3" y="5" width="18" height="13" rx="2"/><path d="M3 14c4-2 7 1 11-1s5 0 7-1"/>'],['Maintenance','Water changes, trimming, glass cleaning and water testing.','<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>'],['Fish health help','Advice on diet, compatibility and treating common illnesses.','<path d="M20 12c-3 4-7 5-11 3l-5 3 1-5C3 9 7 5 12 6c4 1 6 3 8 6z"/><circle cx="15" cy="10" r="1"/>']].map(([t,d,i])=>`<div>${ico(i)}<h3>${t}</h3><p>${d}</p></div>`).join('');
 function renderInfo(){
  const s=Store.settings;
- const rows=[['☎','Phone / WhatsApp',s.phone||s.whatsapp,s.phone?`tel:${s.phone}`:''],['✉','Email',s.email,s.email?`mailto:${s.email}`:''],['⌂','Address',s.address,s.map],['◷','Hours',s.hours,''],['◎','Instagram',s.instagram?s.instagram.replace(/^https?:\/\/(www\.)?/,''):'',s.instagram]];
+ const rows=[['☎','Phone',s.phone,s.phone?`tel:${s.phone}`:''],['✆','WhatsApp',prettyWa(waNum()),waNum()?`https://wa.me/${waNum()}`:''],['✉','Email',s.email,s.email?`mailto:${s.email}`:''],['⌂','Address',s.address,s.map],['◷','Hours',s.hours,''],['◎','Instagram',s.instagram?s.instagram.replace(/^https?:\/\/(www\.)?/,''):'',s.instagram]];
  $('#info').innerHTML=rows.map(([i,l,v,h])=>`<div><i>${i}</i><p style="margin:0"><b>${l}</b><span>${v?(h&&/^https?:/.test(h)?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)):'<em>Not added yet — set it in Admin → Store settings</em>'}</span></p></div>`).join('');
  $('#heroTitle').innerHTML=esc(s.heroTitle).replace(/forest/i,m=>`<em>${m}</em>`);
  $('#heroText').textContent=s.heroText;
@@ -592,9 +610,22 @@ function renderAdmin(){
  $('#stats').innerHTML=[['Products',P.length],['Out of stock',P.filter(p=>p.stock<=0).length],['Low stock (≤5)',P.filter(p=>p.stock>0&&p.stock<=5).length],['Stock value',inr(val)]].map(([l,v])=>`<div><b>${v}</b>${l}</div>`).join('');
  const f=($('#aq').value||'').toLowerCase();
  $('#alist').innerHTML=P.filter(p=>!f||p.name.toLowerCase().includes(f)).sort((a,b)=>a.cat.localeCompare(b.cat)||a.name.localeCompare(b.name)).map(p=>`<div class="ai"><img src="${esc(p.img)}" alt=""><div><b>${esc(p.name)}</b><small>${esc(catOf(p.cat).name)} · ${inr(p.price)} · stock ${+p.stock}</small></div><div class="acts"><button data-edit="${esc(p.id)}">Edit</button><button data-st="${esc(p.id)}" data-d="-1" aria-label="Stock minus one">−1</button><button data-st="${esc(p.id)}" data-d="1" aria-label="Stock plus one">+1</button><button data-dl="${esc(p.id)}" style="color:#d9443b">Delete</button></div></div>`).join('')||'<p class="empty">No products.</p>';
+ $('#waCur').textContent=waNum()?prettyWa(waNum()):'Not set — orders cannot be sent yet';
+ $('#waCur').style.color=waNum()?'var(--green)':'#d9443b';
+ updWaPreview();
  $('#setFields').innerHTML=SET_FIELDS.map(([k,l,full])=>`<label class="fld${full?' full':''}">${l}${k==='heroText'?`<textarea id="s_${k}" rows="3">${esc(Store.settings[k])}</textarea>`:`<input id="s_${k}" value="${esc(Store.settings[k])}">`}</label>`).join('');
 }
 $('#aq').oninput=renderAdmin;
+function updWaPreview(){const raw=$('#waIn').value,d=normWa(raw),m=$('#waMsg'),t=$('#waTest'),use=raw?d:waNum();
+ if(raw&&!validWa(d)){m.textContent='That number looks incomplete. Enter a 10-digit mobile, or the full number with country code.';m.style.color='#d9443b'}
+ else if(raw){m.textContent=`Will be saved as ${prettyWa(d)}`;m.style.color='var(--green)'}else m.textContent='';
+ t.href=validWa(use)?`https://wa.me/${use}?text=${encodeURIComponent(`Test message from the ${Store.settings.name} website ✅`)}`:'#';
+ t.style.opacity=validWa(use)?1:.5}
+$('#waIn').oninput=updWaPreview;
+$('#waTest').onclick=e=>{if($('#waTest').getAttribute('href')==='#'){e.preventDefault();toast('Enter a valid number first')}};
+$('#waForm').onsubmit=async e=>{e.preventDefault();const d=normWa($('#waIn').value);
+ if(!validWa(d))return toast('Please enter a valid WhatsApp number');
+ ask(`Change the order WhatsApp number to ${prettyWa(d)}?`,async()=>{try{await API.saveSet({...Store.settings,whatsapp:d});$('#waIn').value='';toast('WhatsApp number updated');renderAdmin()}catch(er){toast('Save failed: '+er.message)}})};
 $('#loginBox').onsubmit=async e=>{e.preventDefault();$('#loginErr').textContent='';try{await API.login($('#lEmail').value.trim(),$('#lPass').value);$('#lPass').value='';toast('Welcome back! Edit buttons are now on every product.')}catch(err){$('#loginErr').textContent=err.message.replace('Firebase: ','')}};
 $('#logout').onclick=async()=>{await API.logout();toast('Logged out')};
 $$('[data-at]').forEach(b=>b.onclick=()=>{$$('[data-at]').forEach(x=>x.classList.toggle('on',x===b));['prod','set','data'].forEach(k=>$('#at-'+k).classList.toggle('hide',k!==b.dataset.at))});
@@ -603,7 +634,7 @@ $('#alist').addEventListener('click',async e=>{
  const d=e.target.closest('[data-dl]');if(d){const p=Store.products.find(x=>x.id===d.dataset.dl);ask(`Delete "${p.name}"?`,async()=>{await API.del(p.id).catch(er=>toast(er.message));toast('Deleted')})}
 });
 $('#addProd').onclick=()=>openEditor(null);
-$('#at-set').onsubmit=async e=>{e.preventDefault();const s={...Store.settings};SET_FIELDS.forEach(([k])=>s[k]=$('#s_'+k).value.trim());try{await API.saveSet(s);toast('Settings saved')}catch(er){toast(er.message)}};
+$('#at-set').onsubmit=async e=>{e.preventDefault();const s={...Store.settings};SET_FIELDS.forEach(([k])=>s[k]=$('#s_'+k).value.trim());s.whatsapp=normWa(s.whatsapp);if(s.whatsapp&&!validWa(s.whatsapp))return toast('WhatsApp number looks incomplete');try{await API.saveSet(s);toast('Settings saved')}catch(er){toast(er.message)}};
 $('#expBtn').onclick=async()=>{const j=JSON.stringify({settings:Store.settings,products:Store.products});$('#jsonBox').value=j;try{await navigator.clipboard.writeText(j);toast('Copied to clipboard')}catch(e){$('#jsonBox').select();toast('Select all and copy the text above')}};
 $('#impBtn').onclick=()=>{let d;try{d=JSON.parse($('#jsonBox').value)}catch(e){return toast('That is not valid JSON')}ask('Replace the whole catalogue with this backup?',async()=>{try{await API.replaceAll(d.products||d);if(d.settings)await API.saveSet({...DEF_SET,...d.settings});toast('Catalogue restored')}catch(er){toast(er.message)}})};
 $('#resetBtn').onclick=()=>ask('Replace all products with the sample catalogue?',async()=>{await API.replaceAll(SAMPLE()).catch(er=>toast(er.message));toast('Sample catalogue restored')});
