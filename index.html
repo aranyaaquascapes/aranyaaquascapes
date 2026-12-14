@@ -56,6 +56,7 @@ nav a:hover{background:var(--soft)}
  </div>
 </header>
 
+<div id="status" class="hide" role="alert" style="background:#fff4e5;color:#7a3b00;border-bottom:2px solid #e99a1b;padding:10px 18px;font-weight:700;font-size:14px;overflow-wrap:anywhere"></div>
 <main id="homeView">
 <style>
 .hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#0c2a4d 0%,#0f4a78 55%,#1a86b8 100%);color:#fff;min-height:min(86vh,720px);display:flex;align-items:center}
@@ -382,7 +383,7 @@ footer button{background:none;border:0;color:#7f9bb3;text-decoration:underline;m
    edits live for every visitor (see README.md). Leave as null
    to run in demo mode (edits saved only in this browser).
    ========================================================= */
-const FIREBASE_CONFIG = const firebaseConfig = {
+const FIREBASE_CONFIG = {
   apiKey: "AIzaSyCVDRhE3c7QWwUj-1Fa0plWF0604-JB_U8",
   authDomain: "aranya-satya.firebaseapp.com",
   projectId: "aranya-satya",
@@ -448,12 +449,14 @@ const SAMPLE=()=>[
  S('Fine Mesh Fish Net 4"','gear',80,0,50,'Soft fine mesh that is gentle on fins. Sturdy handle.','gear','#0c2a4d','#2fb5e3','each'),
  S('Sponge Filter (Double)','gear',260,320,15,'Quiet biological filtration for shrimp and fry tanks. Needs an air pump.','gear','#2fb5e3','#5aa832','each'),
  S('Nano Planted Tank 2 ft','scapes',8500,9500,2,'Complete 2 ft planted setup: tank, light, filter, soil, hardscape and starter plants. Installation included.','scape','#4c9a2a','#0c2a4d','complete set','Popular',1)];
+const SAMPLE_LIST=SAMPLE();
 const DEF_SET={name:'Aranya Aqua Scapes',whatsapp:'',phone:'',email:'',address:'',hours:'Mon–Sun, 10 am – 9 pm',instagram:'',map:'',heroTitle:'Bring a living forest into your home',heroText:'Healthy ornamental fish, lush aquatic plants, live foods and complete planted-tank setups, hand-picked by Aranya Aqua Scapes.'};
 const SET_FIELDS=[['name','Shop name'],['whatsapp','WhatsApp number (with country code, e.g. 919876543210)'],['phone','Phone'],['email','Email'],['address','Address','full'],['hours','Opening hours'],['instagram','Instagram link'],['map','Google Maps link'],['heroTitle','Home headline','full'],['heroText','Home intro text','full']];
 
 /* ---------- Storage layer: Firebase (live) or demo (this browser) ---------- */
 const Store={mode:FIREBASE_CONFIG?'firebase':'demo',products:[],settings:{...DEF_SET},user:null,listeners:[]};
 const emit=()=>Store.listeners.forEach(f=>f());
+function setStatus(m){const b=document.getElementById('status');b.textContent=m;b.classList.toggle('hide',!m)}
 function loadScript(src){return new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s)})}
 async function initStore(){
  if(Store.mode==='firebase'){
@@ -463,17 +466,19 @@ async function initStore(){
    await Promise.all([loadScript(base+'firebase-firestore-compat.js'),loadScript(base+'firebase-auth-compat.js')]);
    firebase.initializeApp(FIREBASE_CONFIG);
    Store.db=firebase.firestore();Store.auth=firebase.auth();
-   Store.auth.onAuthStateChanged(u=>{Store.user=u;emit()});
-   Store.db.collection('products').onSnapshot(s=>{Store.products=s.docs.map(d=>({...d.data(),id:d.id}));Store.loaded=true;emit()},e=>toast('Could not load products: '+e.message));
-   Store.db.collection('settings').doc('store').onSnapshot(d=>{Store.settings={...DEF_SET,...(d.data()||{})};emit()});
+   Store.auth.onAuthStateChanged(u=>{Store.user=u;emit();maybeSeed()});
+   Store.db.collection('products').onSnapshot(s=>{Store.empty=s.empty;Store.products=s.empty?SAMPLE_LIST:s.docs.map(d=>({...d.data(),id:d.id}));Store.loaded=true;setStatus('');emit();maybeSeed()},e=>setStatus('Products could not load from Firebase: '+e.message+' — check that Firestore Database is created and the Rules are published.'));
+   Store.db.collection('settings').doc('store').onSnapshot(d=>{Store.settings={...DEF_SET,...(d.data()||{})};emit()},e=>console.warn(e));
    return;
-  }catch(e){console.warn(e);Store.mode='demo';toast('Firebase failed to load — running in demo mode')}
+  }catch(e){console.warn(e);Store.mode='demo';setStatus('Firebase could not load (check your internet). Showing demo mode — edits will not be saved online.')}
  }
  Store.products=ls.get('aranya_products',null)||SAMPLE();
  Store.settings={...DEF_SET,...ls.get('aranya_settings',{})};
  Store.user=ls.get('aranya_admin',false)?{email:'demo'}:null;
  Store.loaded=true;emit();
 }
+let seeding=false;
+async function maybeSeed(){if(Store.mode!=='firebase'||!Store.user||!Store.empty||seeding)return;seeding=true;try{await API.replaceAll(SAMPLE_LIST);toast('Sample products added — edit them with ✎ Edit')}catch(e){setStatus('Could not save products: '+e.message+' — make sure the email in the Firestore rules is exactly your admin login email.')}seeding=false}
 const persist=()=>{if(!ls.set('aranya_products',Store.products))toast('Browser storage is full — use smaller photos');};
 const API={
  async save(p){if(Store.mode==='firebase'){const{id,...d}=p;await Store.db.collection('products').doc(id).set(d);}else{const i=Store.products.findIndex(x=>x.id===p.id);i<0?Store.products.push(p):Store.products[i]=p;persist();emit()}},
@@ -485,6 +490,7 @@ const API={
 };
 
 /* ---------- UI helpers ---------- */
+document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(a&&a.getAttribute('href')==='#'){e.preventDefault();toast(waNum()?'Add some items first':'WhatsApp number is not set yet. Add it in Admin → WhatsApp number.')}},true);
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400)}
 const openOv=id=>$(id).classList.add('open'),closeOv=el=>el.closest('.ov').classList.remove('open');
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)closeOv(c);if(e.target.classList.contains('ov'))e.target.classList.remove('open')});
@@ -496,8 +502,9 @@ function normWa(v){let d=String(v||'').replace(/\D/g,'');if(d.length===11&&d[0]=
 const validWa=d=>/^\d{11,15}$/.test(d);
 const prettyWa=d=>d?(d.startsWith('91')&&d.length===12?`+91 ${d.slice(2,7)} ${d.slice(7)}`:'+'+d):'';
 const waNum=()=>normWa(Store.settings.whatsapp||DEFAULT_WHATSAPP);
-const waLink=t=>waNum()?`https://wa.me/${waNum()}?text=${encodeURIComponent(t)}`:'#contact';
+const waLink=t=>waNum()?`https://wa.me/${waNum()}?text=${encodeURIComponent(t)}`:'#';
 const isAdmin=()=>!!Store.user;
+const wantsAdmin=()=>/^#admin/i.test(location.hash)||/[?&]admin\b/i.test(location.search);
 const catOf=id=>CATS.find(c=>c.id===id)||CATS[0];
 
 /* ---------- Hero animation ---------- */
@@ -596,14 +603,14 @@ function renderInfo(){
 $('#enq').onsubmit=e=>{e.preventDefault();if(!waNum())return toast('WhatsApp number not set yet');const l=$('#enqLink');l.href=waLink(`Hi ${Store.settings.name}, I'm ${$('#eName').value}${$('#ePhone').value?' ('+$('#ePhone').value+')':''}.\n${$('#eMsg').value}`);l.click();toast('Opening WhatsApp…')};
 
 /* ---------- Views: home / admin, back to main page ---------- */
-function showHome(anchor){$('#adminView').classList.add('hide');$('#homeView').classList.remove('hide');if(location.hash==='#admin')history.replaceState(null,'','#home');const t=anchor?document.getElementById(anchor):null;t?t.scrollIntoView():window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});updateFab()}
-function showAdmin(){$('#homeView').classList.add('hide');$('#adminView').classList.remove('hide');if(location.hash!=='#admin')history.replaceState(null,'','#admin');window.scrollTo(0,0);renderAdmin();updateFab()}
+function showHome(anchor){$('#adminView').classList.add('hide');$('#homeView').classList.remove('hide');if(wantsAdmin())history.replaceState(null,'',location.pathname+'#home');const t=anchor?document.getElementById(anchor):null;t?t.scrollIntoView():window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});updateFab()}
+function showAdmin(){$('#homeView').classList.add('hide');$('#adminView').classList.remove('hide');if(location.hash!=='#admin')history.replaceState(null,'',location.pathname+'#admin');window.scrollTo(0,0);renderAdmin();updateFab()}
 $$('[data-back]').forEach(b=>b.onclick=()=>showHome());
 $('#adminLink').onclick=showAdmin;$('#adminPill').onclick=showAdmin;
 $('.brand').onclick=e=>{e.preventDefault();showHome()};
 function updateFab(){const admin=!$('#adminView').classList.contains('hide');$('#homeFab').classList.toggle('show',admin||scrollY>window.innerHeight*.8)}
 addEventListener('scroll',updateFab,{passive:true});
-addEventListener('hashchange',()=>location.hash==='#admin'?showAdmin():null);
+addEventListener('hashchange',()=>wantsAdmin()?showAdmin():null);
 
 /* ---------- Admin ---------- */
 function renderAdmin(){
@@ -668,7 +675,7 @@ $('#edDel').onclick=()=>{const id=edId;ask('Delete this product?',async()=>{awai
 /* ---------- Boot ---------- */
 Store.listeners.push(()=>{renderCats();renderGrid();renderCart();renderInfo();$('#adminPill').classList.toggle('hide',!isAdmin());$('#demoNote').classList.toggle('hide',Store.mode==='firebase');if(!$('#adminView').classList.contains('hide'))renderAdmin()});
 initStore();
-if(location.hash==='#admin')showAdmin();
+if(wantsAdmin())showAdmin();
 }
 </script>
 </body>
