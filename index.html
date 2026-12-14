@@ -31,7 +31,7 @@ button{cursor:pointer}
 <body>
 
 <style>
-header{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+header{position:sticky;top:0;z-index:40;background:var(--bg);border-bottom:1px solid var(--line)}
 header .wrap{display:flex;align-items:center;gap:14px;height:68px}
 .brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
 .brand img{width:46px;height:46px;border-radius:50%;background:#fff}
@@ -59,7 +59,7 @@ nav a:hover{background:var(--soft)}
 <div id="status" class="hide" role="alert" style="background:#fff4e5;color:#7a3b00;border-bottom:2px solid #e99a1b;padding:10px 18px;font-weight:700;font-size:14px;overflow-wrap:anywhere"></div>
 <main id="homeView">
 <style>
-.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#0c2a4d 0%,#0f4a78 55%,#1a86b8 100%);color:#fff;min-height:min(86vh,720px);display:flex;align-items:center}
+.hero{position:relative;overflow:hidden;background:linear-gradient(180deg,#0c2a4d 0%,#0f4a78 55%,#1a86b8 100%);color:#fff;min-height:min(86vh,720px);min-height:min(86svh,720px);display:flex;align-items:center}
 .hero .wrap{position:relative;z-index:3;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:30px;align-items:center;padding-block:50px}
 .hero h1{font-size:clamp(36px,6vw,62px);line-height:1.05}
 .hero h1 em{font-style:normal;color:#8fdc5f}
@@ -217,7 +217,7 @@ footer button{background:none;border:0;color:#7f9bb3;text-decoration:underline;m
 <footer><div class="wrap">
  <div class="brand"><img src="logo.png" alt=""><span><b style="color:#fff">Aranya</b><small>Aqua Scapes</small></span></div>
  <span id="foot">© <span id="yr"></span> Aranya Aqua Scapes</span>
- <button id="adminLink">Admin login</button>
+ <button id="adminLink" class="hide">Admin</button>
 </div></footer>
 </main>
 
@@ -266,7 +266,7 @@ footer button{background:none;border:0;color:#7f9bb3;text-decoration:underline;m
    <form class="apanel" id="waForm" style="border:2px solid var(--green)">
     <h3 style="display:flex;align-items:center;gap:10px"><svg width="26" height="26" viewBox="0 0 24 24" fill="#25d366"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.1c-.2.6-1.3 1.2-1.8 1.2-.5.1-1 .2-3.3-.7-2.8-1.1-4.5-3.9-4.7-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.4.6-.4.4c-.1.2-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.2.1.7-.2 1.3z"/></svg>WhatsApp number for orders</h3>
     <p style="color:var(--mute);font-size:14px;margin:6px 0 12px">Every cart order, product enquiry and contact message goes to this number. Change it whenever you like. It updates on the site immediately.</p>
-    <p style="margin:0 0 10px">Current number: <b id="waCur"></b></p>
+    <p style="margin:0 0 10px">Current number: <b id="waCur"></b><br><small id="waWhere" style="color:var(--mute)"></small></p>
     <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center">
      <input id="waIn" inputmode="tel" placeholder="e.g. 98765 43210 or +91 98765 43210" aria-label="New WhatsApp number" style="flex:1 1 240px;border:2px solid var(--line);border-radius:12px;padding:11px 12px;background:var(--bg);font-size:16px">
      <button class="btn" type="submit">Save number</button>
@@ -305,8 +305,8 @@ footer button{background:none;border:0;color:#7f9bb3;text-decoration:underline;m
 
 <!-- Modals, drawer, toasts -->
 <style>
-.ov{position:fixed;inset:0;z-index:60;background:rgba(7,26,48,.6);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .25s}
-.ov.open{opacity:1;pointer-events:auto}
+.ov{position:fixed;inset:0;z-index:60;background:rgba(7,26,48,.6);display:grid;place-items:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .25s}
+.ov.open{opacity:1;pointer-events:auto;visibility:visible}.ov:not(.open){visibility:hidden;transition:opacity .25s,visibility 0s .25s}
 .modal{background:var(--card);border-radius:24px;width:min(880px,100%);max-height:92vh;overflow:auto;position:relative;transform:scale(.95);transition:transform .25s}
 .ov.open .modal{transform:none}
 .x{position:absolute;top:10px;right:10px;width:44px;height:44px;border-radius:50%;border:0;background:var(--soft);font-size:20px;z-index:2}
@@ -401,6 +401,9 @@ const DEMO_PASSWORD = "aranya123"; // demo mode only
 /* Fallback WhatsApp number, used only until a number is saved from
    Admin → WhatsApp number. Country code + number, digits only. */
 const DEFAULT_WHATSAPP = "";
+/* Optional: only these Firebase emails get admin tools. Leave empty to allow
+   every user you added in Firebase Authentication. Lower-case. */
+const ADMIN_EMAILS = [];
 </script>
 
 <script>
@@ -456,7 +459,8 @@ const SET_FIELDS=[['name','Shop name'],['whatsapp','WhatsApp number (with countr
 /* ---------- Storage layer: Firebase (live) or demo (this browser) ---------- */
 const Store={mode:FIREBASE_CONFIG?'firebase':'demo',products:[],settings:{...DEF_SET},user:null,listeners:[]};
 const emit=()=>Store.listeners.forEach(f=>f());
-function setStatus(m){const b=document.getElementById('status');b.textContent=m;b.classList.toggle('hide',!m)}
+let statusMsg='';function setStatus(m){statusMsg=m;showStatus()}
+function showStatus(){const b=document.getElementById('status'),ok=statusMsg&&(typeof isAdmin==='function'&&isAdmin()||!document.getElementById('adminView').classList.contains('hide'));b.textContent=statusMsg;b.classList.toggle('hide',!ok)}
 function loadScript(src){return new Promise((r,j)=>{const s=document.createElement('script');s.src=src;s.onload=r;s.onerror=j;document.head.appendChild(s)})}
 async function initStore(){
  if(Store.mode==='firebase'){
@@ -477,20 +481,20 @@ async function initStore(){
  Store.user=ls.get('aranya_admin',false)?{email:'demo'}:null;
  Store.loaded=true;emit();
 }
-let seeding=false;
-async function maybeSeed(){if(Store.mode!=='firebase'||!Store.user||!Store.empty||seeding)return;seeding=true;try{await API.replaceAll(SAMPLE_LIST);toast('Sample products added — edit them with ✎ Edit')}catch(e){setStatus('Could not save products: '+e.message+' — make sure the email in the Firestore rules is exactly your admin login email.')}seeding=false}
+let seeding=false,seededOnce=false;
+async function maybeSeed(){if(Store.mode!=='firebase'||!isAdmin()||!Store.empty||seeding||seededOnce)return;seeding=true;seededOnce=true;try{await API.replaceAll(SAMPLE_LIST);toast('Sample products added — edit them with ✎ Edit')}catch(e){setStatus('Could not save products: '+e.message+' — make sure the email in the Firestore rules is exactly your admin login email.')}seeding=false}
 const persist=()=>{if(!ls.set('aranya_products',Store.products))toast('Browser storage is full — use smaller photos');};
 const API={
  async save(p){if(Store.mode==='firebase'){const{id,...d}=p;await Store.db.collection('products').doc(id).set(d);}else{const i=Store.products.findIndex(x=>x.id===p.id);i<0?Store.products.push(p):Store.products[i]=p;persist();emit()}},
  async del(id){if(Store.mode==='firebase')await Store.db.collection('products').doc(id).delete();else{Store.products=Store.products.filter(x=>x.id!==id);persist();emit()}},
- async saveSet(s){if(Store.mode==='firebase')await Store.db.collection('settings').doc('store').set(s);else{Store.settings=s;ls.set('aranya_settings',s);emit()}},
- async login(e,p){if(Store.mode==='firebase')await Store.auth.signInWithEmailAndPassword(e,p);else{if(p!==DEMO_PASSWORD)throw new Error('Wrong password');Store.user={email:'demo'};ls.set('aranya_admin',true);emit()}},
+ async saveSet(s){if(Store.mode==='firebase'){const ref=Store.db.collection('settings').doc('store');await ref.set(s,{merge:true});const chk=await ref.get({source:'server'});const got=chk.data()||{};if(got.whatsapp!==s.whatsapp)throw new Error('Firebase did not keep the change. Check the Firestore rules.');Store.settings={...DEF_SET,...got};emit()}else{Store.settings=s;ls.set('aranya_settings',s);emit()}},
+ async login(e,p){if(Store.mode==='firebase'){const c=await Store.auth.signInWithEmailAndPassword(e,p);if(!allowed(c.user)){await Store.auth.signOut();throw new Error('This account does not have admin access.')}}else{if(p!==DEMO_PASSWORD)throw new Error('Wrong password');Store.user={email:'demo'};ls.set('aranya_admin',true);emit()}},
  async logout(){if(Store.mode==='firebase')await Store.auth.signOut();else{Store.user=null;ls.set('aranya_admin',false);emit()}},
  async replaceAll(list){if(Store.mode==='firebase'){const b=Store.db.batch();Store.products.forEach(p=>b.delete(Store.db.collection('products').doc(p.id)));list.forEach(p=>{const{id,...d}=p;b.set(Store.db.collection('products').doc(id||uid()),d)});await b.commit()}else{Store.products=list.map(p=>({...p,id:p.id||uid()}));persist();emit()}}
 };
 
 /* ---------- UI helpers ---------- */
-document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(a&&a.getAttribute('href')==='#'){e.preventDefault();toast(waNum()?'Add some items first':'WhatsApp number is not set yet. Add it in Admin → WhatsApp number.')}},true);
+document.addEventListener('click',e=>{const a=e.target.closest('a[target=_blank]');if(a&&a.getAttribute('href')==='#'){e.preventDefault();toast(waNum()?'Add some items first':isAdmin()?'WhatsApp number is not set yet. Add it in Admin → WhatsApp number.':'WhatsApp ordering is not available right now. Please call or visit us.')}},true);
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('show'),2400)}
 const openOv=id=>$(id).classList.add('open'),closeOv=el=>el.closest('.ov').classList.remove('open');
 document.addEventListener('click',e=>{const c=e.target.closest('[data-close]');if(c)closeOv(c);if(e.target.classList.contains('ov'))e.target.classList.remove('open')});
@@ -503,7 +507,8 @@ const validWa=d=>/^\d{11,15}$/.test(d);
 const prettyWa=d=>d?(d.startsWith('91')&&d.length===12?`+91 ${d.slice(2,7)} ${d.slice(7)}`:'+'+d):'';
 const waNum=()=>normWa(Store.settings.whatsapp||DEFAULT_WHATSAPP);
 const waLink=t=>waNum()?`https://wa.me/${waNum()}?text=${encodeURIComponent(t)}`:'#';
-const isAdmin=()=>!!Store.user;
+const allowed=u=>!!u&&(Store.mode==='demo'||!ADMIN_EMAILS.length||ADMIN_EMAILS.includes(String(u.email||'').toLowerCase()));
+const isAdmin=()=>allowed(Store.user);
 const wantsAdmin=()=>/^#admin/i.test(location.hash)||/[?&]admin\b/i.test(location.search);
 const catOf=id=>CATS.find(c=>c.id===id)||CATS[0];
 
@@ -518,14 +523,19 @@ $('.hero').addEventListener('click',e=>{if(e.target.closest('a,button'))return;c
 
 /* ---------- Shop ---------- */
 let curCat='all',q='',sort='feat';
+const catIcon={};let catKey='';
 function renderCats(){
+ const ck=curCat+Store.products.map(p=>p.cat).join();if(ck===catKey)return;catKey=ck;
  const counts=c=>Store.products.filter(p=>p.cat===c).length;
- $('#catRow').innerHTML=CATS.map(c=>`<button class="cat${curCat===c.id?' on':''}" data-cat="${c.id}"><div class="ic"><img src="${art(c.kind,'#5aa832','#0c2a4d')}" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover"></div>${esc(c.name)}<small>${counts(c.id)} items</small></button>`).join('');
+ $('#catRow').innerHTML=CATS.map(c=>`<button class="cat${curCat===c.id?' on':''}" data-cat="${c.id}"><div class="ic"><img src="${catIcon[c.id]||(catIcon[c.id]=art(c.kind,'#5aa832','#0c2a4d'))}" alt="" style="width:46px;height:46px;border-radius:50%;object-fit:cover"></div>${esc(c.name)}<small>${counts(c.id)} items</small></button>`).join('');
  $('#tabs').innerHTML=[{id:'all',name:'All'},...CATS].map(c=>`<button class="tab${curCat===c.id?' on':''}" data-cat="${c.id}">${esc(c.name)}</button>`).join('');
 }
 function stockTag(p){const s=+p.stock;if(s<=0)return'<span class="tag out">Out of stock</span>';if(s<=5)return`<span class="tag low">Only ${s} left</span>`;return p.badge?`<span class="tag">${esc(p.badge)}</span>`:''}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.1});
-function renderGrid(){
+let gridKey='',animDone=false;
+function renderGrid(force){
+ const key=[curCat,q,sort,isAdmin(),Store.products.map(p=>[p.id,p.name,p.price,p.mrp,p.stock,p.badge,p.featured,p.cat,p.unit,(p.desc||'').length,(p.img||'').length,(p.img||'').slice(-24)].join('|')).join('~')].join('#');
+ if(!force&&key===gridKey)return;gridKey=key;
  let list=Store.products.filter(p=>(curCat==='all'||p.cat===curCat)&&(!q||(p.name+' '+p.desc+' '+catOf(p.cat).name).toLowerCase().includes(q)));
  const sorters={feat:(a,b)=>(b.featured-a.featured)||((b.stock>0)-(a.stock>0)),lo:(a,b)=>a.price-b.price,hi:(a,b)=>b.price-a.price,az:(a,b)=>a.name.localeCompare(b.name)};
  list.sort(sorters[sort]);
@@ -536,8 +546,7 @@ function renderGrid(){
   <div class="body"><span class="catname">${esc(catOf(p.cat).name)}</span><h3>${esc(p.name)}</h3><p class="desc">${esc(p.desc)}</p>
   <div class="price"><b>${inr(p.price)}</b>${off?`<s>${inr(p.mrp)}</s><span class="off">${off}% off</span>`:''}<small style="color:var(--mute)">${esc(p.unit||'')}</small></div>
   <div class="row"><button class="btn navy" data-qv="${esc(p.id)}">Details</button><button class="btn" data-add="${esc(p.id)}" ${p.stock<=0?'disabled style="opacity:.5;cursor:not-allowed"':''}>Add</button></div></div></article>`}).join(''):`<div class="empty" style="grid-column:1/-1">No items found. Try another category or search.</div>`;
- $$('.pc').forEach(c=>io.observe(c));
- if(reduce)$$('.pc').forEach(c=>c.classList.add('in'));
+ if(animDone||reduce)$$('.pc').forEach(c=>c.classList.add('in'));else{$$('.pc').forEach(c=>io.observe(c));if(Store.products.length)animDone=true}
 }
 document.addEventListener('click',e=>{
  const c=e.target.closest('[data-cat]');if(c){curCat=curCat===c.dataset.cat&&c.classList.contains('cat')?'all':c.dataset.cat;renderCats();renderGrid();if(c.classList.contains('cat'))$('#shop').scrollIntoView()}
@@ -577,7 +586,7 @@ function renderCart(){
  const name=$('#cName').value.trim();
  const msg=`Hi ${Store.settings.name}, I'd like to order:\n`+items.map(({p,n},i)=>`${i+1}. ${p.name} × ${n} = ${inr(p.price*n)}`).join('\n')+`\n\nTotal: ${inr(tot)}`+(name?`\nName: ${name}`:'');
  const co=$('#checkout');co.href=items.length?waLink(msg):'#';co.style.opacity=items.length?1:.5;
- co.textContent=waNum()?'Order on WhatsApp':'Add WhatsApp number in admin';
+ co.textContent=waNum()?'Order on WhatsApp':isAdmin()?'Add WhatsApp number in admin':'WhatsApp ordering unavailable';
  const g=$('#goShop');if(g)g.onclick=()=>{$('#drawer').classList.remove('open');showHome('shop')};
 }
 $('#citems').addEventListener('click',e=>{const b=e.target.closest('[data-cq]');if(!b)return;const id=b.dataset.cq,p=Store.products.find(x=>x.id===id);cart[id]=Math.max(0,Math.min((cart[id]||0)+ +b.dataset.d,+p.stock));if(!cart[id])delete cart[id];saveCart()});
@@ -593,9 +602,10 @@ $('#svc').innerHTML=[['Custom aquascapes','Nature, Iwagumi and jungle-style layo
 function renderInfo(){
  const s=Store.settings;
  const rows=[['☎','Phone',s.phone,s.phone?`tel:${s.phone}`:''],['✆','WhatsApp',prettyWa(waNum()),waNum()?`https://wa.me/${waNum()}`:''],['✉','Email',s.email,s.email?`mailto:${s.email}`:''],['⌂','Address',s.address,s.map],['◷','Hours',s.hours,''],['◎','Instagram',s.instagram?s.instagram.replace(/^https?:\/\/(www\.)?/,''):'',s.instagram]];
- $('#info').innerHTML=rows.map(([i,l,v,h])=>`<div><i>${i}</i><p style="margin:0"><b>${l}</b><span>${v?(h&&/^https?:/.test(h)?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)):'<em>Not added yet — set it in Admin → Store settings</em>'}</span></p></div>`).join('');
- $('#heroTitle').innerHTML=esc(s.heroTitle).replace(/forest/i,m=>`<em>${m}</em>`);
- $('#heroText').textContent=s.heroText;
+ const vis=rows.filter(r=>r[2]||isAdmin());
+ $('#info').innerHTML=vis.map(([i,l,v,h])=>`<div><i>${i}</i><p style="margin:0"><b>${l}</b><span>${v?(h&&/^https?:/.test(h)?`<a href="${esc(h)}" target="_blank" rel="noopener">${esc(v)}</a>`:esc(v)):'<em>Not added yet — set it in Admin → Store settings (only admins see this)</em>'}</span></p></div>`).join('');
+ const ht=esc(s.heroTitle).replace(/forest/i,m=>`<em>${m}</em>`);if($('#heroTitle').innerHTML!==ht)$('#heroTitle').innerHTML=ht;
+ if($('#heroText').textContent!==s.heroText)$('#heroText').textContent=s.heroText;
  $('#svcWa').href=waLink(`Hi ${s.name}, I'd like to enquire about a custom aquascape.`);
  $('#foot').textContent=`© ${new Date().getFullYear()} ${s.name}`;
  document.title=s.name;
@@ -606,7 +616,8 @@ $('#enq').onsubmit=e=>{e.preventDefault();if(!waNum())return toast('WhatsApp num
 function showHome(anchor){$('#adminView').classList.add('hide');$('#homeView').classList.remove('hide');if(wantsAdmin())history.replaceState(null,'',location.pathname+'#home');const t=anchor?document.getElementById(anchor):null;t?t.scrollIntoView():window.scrollTo({top:0,behavior:reduce?'auto':'smooth'});updateFab()}
 function showAdmin(){$('#homeView').classList.add('hide');$('#adminView').classList.remove('hide');if(location.hash!=='#admin')history.replaceState(null,'',location.pathname+'#admin');window.scrollTo(0,0);renderAdmin();updateFab()}
 $$('[data-back]').forEach(b=>b.onclick=()=>showHome());
-$('#adminLink').onclick=showAdmin;$('#adminPill').onclick=showAdmin;
+$('#adminLink').onclick=showAdmin;
+{let taps=0,tm;document.querySelector('footer .brand').addEventListener('click',()=>{taps++;clearTimeout(tm);tm=setTimeout(()=>taps=0,1500);if(taps>=5){taps=0;showAdmin()}})}$('#adminPill').onclick=showAdmin;
 $('.brand').onclick=e=>{e.preventDefault();showHome()};
 function updateFab(){const admin=!$('#adminView').classList.contains('hide');$('#homeFab').classList.toggle('show',admin||scrollY>window.innerHeight*.8)}
 addEventListener('scroll',updateFab,{passive:true});
@@ -627,19 +638,23 @@ function renderAdmin(){
  $('#waCur').textContent=waNum()?prettyWa(waNum()):'Not set — orders cannot be sent yet';
  $('#waCur').style.color=waNum()?'var(--green)':'#d9443b';
  updWaPreview();
+ $('#waWhere').textContent=Store.mode==='firebase'?`Saves to Firebase (live for everyone) · logged in as ${Store.user&&Store.user.email||''}`:'Demo mode: saves in this browser only';
  $('#setFields').innerHTML=SET_FIELDS.map(([k,l,full])=>`<label class="fld${full?' full':''}">${l}${k==='heroText'?`<textarea id="s_${k}" rows="3">${esc(Store.settings[k])}</textarea>`:`<input id="s_${k}" value="${esc(Store.settings[k])}">`}</label>`).join('');
 }
 $('#aq').oninput=renderAdmin;
 function updWaPreview(){const raw=$('#waIn').value,d=normWa(raw),m=$('#waMsg'),t=$('#waTest'),use=raw?d:waNum();
  if(raw&&!validWa(d)){m.textContent='That number looks incomplete. Enter a 10-digit mobile, or the full number with country code.';m.style.color='#d9443b'}
- else if(raw){m.textContent=`Will be saved as ${prettyWa(d)}`;m.style.color='var(--green)'}else m.textContent='';
+ else if(raw){m.textContent=`Will be saved as ${prettyWa(d)}`;m.style.color='var(--green)'}
  t.href=validWa(use)?`https://wa.me/${use}?text=${encodeURIComponent(`Test message from the ${Store.settings.name} website ✅`)}`:'#';
  t.style.opacity=validWa(use)?1:.5}
 $('#waIn').oninput=updWaPreview;
 $('#waTest').onclick=e=>{if($('#waTest').getAttribute('href')==='#'){e.preventDefault();toast('Enter a valid number first')}};
 $('#waForm').onsubmit=async e=>{e.preventDefault();const d=normWa($('#waIn').value);
  if(!validWa(d))return toast('Please enter a valid WhatsApp number');
- ask(`Change the order WhatsApp number to ${prettyWa(d)}?`,async()=>{try{await API.saveSet({...Store.settings,whatsapp:d});$('#waIn').value='';toast('WhatsApp number updated');renderAdmin()}catch(er){toast('Save failed: '+er.message)}})};
+ ask(`Change the order WhatsApp number to ${prettyWa(d)}?`,async()=>{const m=$('#waMsg');m.style.color='var(--mute)';m.textContent='Saving…';
+  try{await API.saveSet({...Store.settings,whatsapp:d});$('#waIn').value='';renderAdmin();renderCart();renderInfo();
+   m.style.color='var(--green)';m.textContent=Store.mode==='firebase'?`✓ Saved to Firebase. ${prettyWa(waNum())} now receives orders on every device.`:`✓ Saved in this browser only (demo mode — Firebase is not connected).`;toast('WhatsApp number updated')}
+  catch(er){m.style.color='#d9443b';m.textContent='Not saved: '+er.message.replace('Firebase: ','')+(/permission/i.test(er.message)?' — the email in your Firestore rules must exactly match the email you logged in with.':'');setStatus('WhatsApp number not saved: '+er.message)}})};
 $('#loginBox').onsubmit=async e=>{e.preventDefault();$('#loginErr').textContent='';try{await API.login($('#lEmail').value.trim(),$('#lPass').value);$('#lPass').value='';toast('Welcome back! Edit buttons are now on every product.')}catch(err){$('#loginErr').textContent=err.message.replace('Firebase: ','')}};
 $('#logout').onclick=async()=>{await API.logout();toast('Logged out')};
 $$('[data-at]').forEach(b=>b.onclick=()=>{$$('[data-at]').forEach(x=>x.classList.toggle('on',x===b));['prod','set','data'].forEach(k=>$('#at-'+k).classList.toggle('hide',k!==b.dataset.at))});
@@ -673,7 +688,7 @@ $('#edForm').onsubmit=async e=>{e.preventDefault();const p={id:edId||uid(),name:
 $('#edDel').onclick=()=>{const id=edId;ask('Delete this product?',async()=>{await API.del(id).catch(er=>toast(er.message));$('#edOv').classList.remove('open');toast('Deleted')})};
 
 /* ---------- Boot ---------- */
-Store.listeners.push(()=>{renderCats();renderGrid();renderCart();renderInfo();$('#adminPill').classList.toggle('hide',!isAdmin());$('#demoNote').classList.toggle('hide',Store.mode==='firebase');if(!$('#adminView').classList.contains('hide'))renderAdmin()});
+Store.listeners.push(()=>{renderCats();renderGrid();renderCart();renderInfo();$('#adminPill').classList.toggle('hide',!isAdmin());$('#demoNote').classList.toggle('hide',Store.mode==='firebase'||!isAdmin());showStatus();if(!$('#adminView').classList.contains('hide'))renderAdmin()});
 initStore();
 if(wantsAdmin())showAdmin();
 }
